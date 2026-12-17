@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WAVEFORM.IO — Electroacoustic Arcade</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-dark">
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="WAVEFORM.IO game canvas"></canvas>
+
+    <!-- Live Hardware Telemetry HUD -->
+    <div id="hud" class="hud hidden" aria-live="polite">
+      <!-- Top-Left: Hardware & DSP Telemetry -->
+      <aside class="hud-panel hud-telemetry">
+        <div class="hud-header-row">
+          <div class="brand-chip">
+            <span class="pulse-dot"></span>
+            <span class="brand-title">WAVEFORM.IO</span>
+          </div>
+          <div class="fps-pill" id="hudFps">60 FPS</div>
+        </div>
+
+        <div class="metric-primary">
+          <div class="metric-label">SAMPLE RATE SCORE</div>
+          <div class="metric-value-row">
+            <span class="metric-value" id="hudScore">0</span>
+            <span class="metric-unit">PTS</span>
+          </div>
+        </div>
+
+        <div class="meter-group">
+          <div class="meter-row">
+            <div class="meter-label-line">
+              <span>WAVE INTEGRITY</span>
+              <span id="hudIntegrityText">100%</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill meter-integrity" id="hudIntegrityBar" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-label-line">
+              <span>CPU / AUDIO BUFFER</span>
+              <span id="hudCpuText">18%</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill meter-cpu" id="hudCpuBar" style="width: 18%"></div>
+            </div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-label-line">
+              <span>THERMAL LOAD <em id="hudThrottleTag" class="throttle-tag hidden">THROTTLED</em></span>
+              <span id="hudThermalText">0%</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill meter-thermal" id="hudThermalBar" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-footer-row">
+          <div class="mini-spectrum" id="miniSpectrum" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <div class="wave-len-badge">LEN <strong id="hudLength">18</strong></div>
+        </div>
+      </aside>
+
+      <!-- Top-Center: Zone Banner Notification -->
+      <div id="zoneBanner" class="zone-banner hidden">
+        <div class="zone-banner-kicker" id="zoneBannerKicker">ZONE 01</div>
+        <div class="zone-banner-title" id="zoneBannerTitle">PAPER CUT</div>
+        <div class="zone-banner-sub" id="zoneBannerSub">Crisp Acoustic Percussive Arena</div>
+      </div>
+
+      <!-- Top-Right: Live Leaderboard -->
+      <aside class="hud-panel hud-leaderboard">
+        <div class="hud-header-row">
+          <span class="panel-title">ACTIVE WAVEFORMS</span>
+          <span class="panel-tag">LIVE DSP</span>
+        </div>
+        <ol class="leaderboard-list" id="leaderboardList"></ol>
+      </aside>
+
+      <!-- Bottom-Left: Active Zone & Audio Controls -->
+      <div class="hud-bottom-left">
+        <div class="hud-panel zone-chip">
+          <div class="zone-chip-top">
+            <span class="zone-badge" id="hudZoneIndex">Z01</span>
+            <span class="zone-name" id="hudZoneName">PAPER CUT</span>
+            <span class="zone-next" id="hudZoneNext">NEXT 250</span>
+          </div>
+          <div class="meter-track zone-progress-track">
+            <div class="meter-fill meter-zone" id="hudZoneBar" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <button id="muteBtn" class="hud-panel icon-btn" type="button" title="Toggle Audio (M)" aria-label="Toggle Audio">
+          <span id="muteIcon" class="mute-icon">🔊</span>
+          <span id="muteLabel">AUDIO ON</span>
+        </button>
+      </div>
+
+      <!-- Bottom-Right: Quick Controls Hint -->
+      <div class="hud-bottom-right hud-panel controls-pill">
+        <span>STEER: <strong>MOUSE / WASD</strong></span>
+        <span class="sep">•</span>
+        <span>OVERCLOCK: <strong>CLICK / SPACE</strong></span>
+        <span class="sep">•</span>
+        <span>MUTE: <strong>M</strong></span>
+      </div>
+    </div>
+
+    <!-- Start Screen Overlay -->
+    <section id="startOverlay" class="overlay-backdrop">
+      <div class="modal-card start-card">
+        <div class="modal-eyebrow">ELECTROACOUSTIC DIGITAL OCEAN • REAL-TIME WEB AUDIO</div>
+        <h1 class="game-title">WAVEFORM.IO</h1>
+        <p class="game-subtitle">
+          Channel Alex Shapiro's wind-and-electronics soundscapes as an acoustic wave navigating audio buffers, latency spikes, and silicon thermals.
+        </p>
+
+        <div class="zone-select-section">
+          <div class="section-heading">SELECT STARTING MUSICAL ZONE</div>
+          <div class="zone-selector" id="zoneSelector" role="radiogroup" aria-label="Starting Musical Zone">
+            <!-- Populated dynamically from ZONES -->
+          </div>
+        </div>
+
+        <div class="controls-legend">
+          <div class="legend-item">
+            <div class="legend-keys"><kbd>MOUSE</kbd> / <kbd>WASD</kbd></div>
+            <span>Steer Sound Wave</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-keys"><kbd>CLICK</kbd> / <kbd>SPACE</kbd></div>
+            <span>Overclock Boost (Builds Heat)</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-keys"><kbd>ORBS &amp; NOTES</kbd></div>
+            <span>Grow Length &amp; Sample Rate</span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="playBtn" class="primary-btn" type="button">
+            <span>ENTER SIGNAL STREAM</span>
+            <span class="btn-arrow">▶</span>
+          </button>
+          <button id="startMuteBtn" class="secondary-btn" type="button">
+            <span id="startMuteLabel">AUDIO: ENABLED</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="gameOverOverlay" class="overlay-backdrop hidden">
+      <div class="modal-card gameover-card">
+        <div class="modal-eyebrow danger-eyebrow">SIGNAL INTEGRITY LOST • BUFFER UNDERRUN</div>
+        <h2 class="gameover-title">TRANSMISSION HALTED</h2>
+        <p class="gameover-cause" id="gameOverCause">Wave integrity depleted by Latency Spike impact.</p>
+
+        <div class="stats-grid">
+          <div class="stat-box stat-highlight">
+            <div class="stat-label">FINAL SCORE</div>
+            <div class="stat-val" id="goScore">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">PEAK ZONE REACHED</div>
+            <div class="stat-val stat-zone" id="goPeakZone">Paper Cut</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">MAX CPU LOAD</div>
+            <div class="stat-val" id="goMaxCpu">0%</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">PEAK LENGTH / TIME</div>
+            <div class="stat-val" id="goExtra">18 / 0s</div>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="restartBtn" class="primary-btn" type="button">
+            <span>RESTART STREAM</span>
+            <span class="btn-arrow">↻</span>
+          </button>
+          <button id="menuBtn" class="secondary-btn" type="button">ZONE SELECT</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Classic modular scripts so index.html runs directly via file:// with zero server/CORS issues -->
+  <script src="js/zones.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
